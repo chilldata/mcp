@@ -1,12 +1,12 @@
 # MCP Projects
 
-MCP(Model Context Protocol) 학습과 프로젝트를 폴더별로 관리하는 공개 저장소입니다.
+AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보는 개인 학습 저장소입니다. 프로젝트마다 별도 폴더를 만들고, 직접 구현하며 익힌 개념과 실행 방법, 문제 해결 과정을 README에 기록합니다.
 
 ## 프로젝트 목록
 
 | 프로젝트 | 내용 | 상태 |
 | --- | --- | --- |
-| [mcp_quickstart](./mcp_quickstart/README.md) | MCP 기본 연결과 도구 호출 실습을 정리할 시작 프로젝트 | README 등록, 구현 준비 |
+| [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현할 첫 번째 프로젝트 | README 등록, 구현 준비 |
 
 ## 폴더 구조
 

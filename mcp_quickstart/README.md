@@ -1,6 +1,6 @@
 # MCP Quickstart
 
-MCP(Model Context Protocol)를 학습하고 기본 연결 실습을 정리하기 위한 프로젝트입니다.
+AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보는 `mcp` 저장소의 첫 번째 실습 프로젝트입니다. MCP 서버와 클라이언트를 직접 구현하며 기본 연결과 도구 호출 원리를 익히고 학습 과정을 기록합니다.
 
 ## 현재 상태
 
