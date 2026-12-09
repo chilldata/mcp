@@ -6,7 +6,7 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 
 | 프로젝트 | 내용 | 상태 |
 | --- | --- | --- |
-| [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현할 첫 번째 프로젝트 | README 등록, 구현 준비 |
+| [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현하는 첫 번째 프로젝트 | greet 도구 호출 확인 |
 
 ## 폴더 구조
 
@@ -14,10 +14,15 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 mcp/
 ├── README.md
 └── mcp_quickstart/
-    └── README.md
+    ├── README.md
+    ├── my_server.py
+    ├── my_client.py
+    ├── pyproject.toml
+    ├── uv.lock
+    └── src/
 ```
 
-현재는 전체 안내와 프로젝트별 README만 등록합니다. 이후 MCP 프로젝트마다 저장소 루트에 별도 폴더를 추가합니다.
+프로젝트별 README와 구현 코드를 각 폴더에서 함께 관리합니다. 이후 MCP 프로젝트마다 저장소 루트에 별도 폴더를 추가합니다.
 
 ## 새 프로젝트 추가
 
