@@ -21,10 +21,18 @@ API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 | 웹 UI | 할 일 조회·추가·완료 처리, 통계 및 오류 표시 구현 |
 | REST API | `GET /tasks`, `POST /tasks`, `PATCH /tasks/{task_id}/complete` 구현 |
 | 데이터베이스 | PostgreSQL 테이블과 초기 데이터 5건 구성 |
-| MCP 서버 | `mcp_server/server.py`에 FastMCP 서버와 `get_tasks` 도구 구현 |
-| 다음 실습 | 할 일 추가·완료 MCP 도구, 별도 MCP 클라이언트 구현 |
+| MCP 서버 | `get_tasks`, `upload_tasks`, `complete_tasks` 도구 구현 |
+| 다음 실습 | 별도 MCP 클라이언트 구현 및 HTTP 오류·연결 실패 처리 보완 |
 
-`get_tasks`는 `http://localhost:8000/tasks`를 호출해 JSON 목록을 반환합니다. 현재 MCP 서버에 등록된 도구는 목록 조회용 `get_tasks` 하나입니다.
+MCP 서버는 다음 세 도구로 할 일 REST API를 호출하고 JSON 응답을 반환합니다.
+
+| MCP 도구 | 입력 | 연결하는 REST API | 역할 |
+| --- | --- | --- | --- |
+| `get_tasks` | 없음 | `GET /tasks` | 전체 할 일 조회 |
+| `upload_tasks` | `title: str` | `POST /tasks` | 제목을 JSON 본문으로 전달해 할 일 추가 |
+| `complete_tasks` | `task_id: int` | `PATCH /tasks/{task_id}/complete` | 지정한 할 일 완료 처리 |
+
+백엔드 기본 주소는 `http://localhost:8000`입니다. 현재 구현은 HTTP 상태 코드 검사와 요청 시간 제한 없이 응답의 JSON을 그대로 반환합니다.
 
 
 ---
@@ -45,7 +53,7 @@ taskflow_mcp/
 │   ├── package.json
 │   └── src/                    # React UI와 REST API 호출
 ├── mcp_server/
-│   └── server.py               # get_tasks 도구
+│   └── server.py               # 조회·추가·완료 도구
 ├── src/taskflow_mcp/            # 프로젝트 기본 진입점
 └── docs/
     ├── api_spec.md             # REST API 명세서
@@ -228,11 +236,19 @@ uv sync --locked
 uv run fastmcp dev inspector .\mcp_server\server.py
 ```
 
-MCP Inspector에서 서버에 연결한 뒤 **Tools → get_tasks → Execute Tool** 순서로 호출하면 REST API의 할 일 목록이 반환됩니다. `server.py`에는 `mcp.run()` 진입점이 없으므로 위 FastMCP CLI를 사용합니다.
+MCP Inspector에서 서버에 연결한 뒤 **Tools**에서 도구를 선택하고 **Execute Tool**로 호출합니다.
 
-호출 흐름: `MCP 클라이언트 → get_tasks → FastAPI GET /tasks → PostgreSQL → 할 일 목록 반환`.
+1. `get_tasks`는 인자 없이 호출해 할 일 목록을 조회합니다.
+2. `upload_tasks`는 `title`에 할 일 제목을 입력해 추가합니다.
+3. `complete_tasks`는 추가 응답의 `id`를 `task_id`로 전달해 완료 처리합니다.
 
-## 11. 이번 커밋 확인 내용
+추가·완료 도구는 실제 데이터베이스의 할 일을 변경합니다. `server.py`에는 `mcp.run()` 진입점이 없으므로 위 FastMCP CLI를 사용합니다.
+
+호출 흐름: `MCP 클라이언트 → 조회·추가·완료 도구 → FastAPI GET·POST·PATCH → PostgreSQL → JSON 응답 반환`.
+
+## 11. 확인 기록
+
+### 초기 UI·목록 조회 확인
 
 2026-12-09 기준으로 다음을 확인했습니다.
 
@@ -240,6 +256,17 @@ MCP Inspector에서 서버에 연결한 뒤 **Tools → get_tasks → Execute To
 - `GET /tasks`의 정상 응답
 - FastMCP 클라이언트를 통한 `get_tasks` 도구 등록과 호출, 실제 할 일 5건 반환
 - `npm run build`를 통한 프론트엔드 빌드
+
+### MCP 도구 확장 확인
+
+2026-12-09 추가·완료 도구 구현 후 다음을 확인했습니다.
+
+- FastMCP 클라이언트에서 세 도구 등록과 `title`·`task_id` 인자 스키마 확인
+- `get_tasks`를 통해 실행 중인 백엔드의 할 일 6건 조회
+- HTTP 응답을 대체한 검사에서 `upload_tasks`의 POST URL·JSON 본문 전달 및 응답 반환 확인
+- HTTP 응답을 대체한 검사에서 `complete_tasks`의 PATCH URL·ID 전달 및 응답 반환 확인
+
+추가·완료 검사는 실제 데이터베이스에 쓰지 않고 수행했습니다. 실제 DB에 대한 추가·완료 통합 검증은 별도로 진행할 수 있습니다.
 
 실제 `.env`, 가상환경, `node_modules`, 빌드 결과물과 Python 캐시는 커밋에서 제외합니다.
 

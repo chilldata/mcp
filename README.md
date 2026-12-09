@@ -7,7 +7,8 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 | 프로젝트 | 내용 | 상태 |
 | --- | --- | --- |
 | [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현하는 첫 번째 프로젝트 | greet 도구 호출 확인 |
-| [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 | 웹 서비스 및 get_tasks 도구 구현 |
+| [fastmcp_making_server](./fastmcp_making_server/README.md) | FastMCP 계산 도구 서버 구현 실습 | multiiply 도구 호출 확인 |
+| [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 | 조회·추가·완료 MCP 도구 구현 |
 
 ## 폴더 구조
 
@@ -15,11 +16,12 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 mcp/
 ├── README.md
 ├── mcp_quickstart/             # MCP 기본 연결과 greet 도구 호출
+├── fastmcp_making_server/       # multiiply 계산 도구 서버
 └── taskflow_mcp/               # 할 일 관리 웹 서비스와 MCP 연동
     ├── README.md
     ├── backend/               # FastAPI
     ├── frontend/              # React + Vite
-    ├── mcp_server/             # get_tasks 도구
+    ├── mcp_server/             # 조회·추가·완료 도구
     ├── db/                    # PostgreSQL 스키마와 초기 데이터
     └── docs/images/taskflow-ui.png
 ```
@@ -32,7 +34,7 @@ mcp/
 
 ![TaskFlow 할 일 관리 UI](./taskflow_mcp/docs/images/taskflow-ui.png)
 
-할 일 통계, 입력창, 완료 상태를 확인할 수 있는 실제 실행 화면입니다. 현재 MCP 서버의 `get_tasks` 도구로 REST API의 할 일 목록을 조회할 수 있습니다.
+할 일 통계, 입력창, 완료 상태를 확인할 수 있는 실제 실행 화면입니다. 현재 MCP 서버에서 `get_tasks`로 목록을 조회하고, `upload_tasks`로 추가하고, `complete_tasks`로 완료 처리할 수 있습니다.
 
 [TaskFlow 구현 현황과 실행 방법](./taskflow_mcp/README.md)
 
