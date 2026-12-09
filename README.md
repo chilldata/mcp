@@ -7,22 +7,34 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 | 프로젝트 | 내용 | 상태 |
 | --- | --- | --- |
 | [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현하는 첫 번째 프로젝트 | greet 도구 호출 확인 |
+| [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 | 웹 서비스 및 get_tasks 도구 구현 |
 
 ## 폴더 구조
 
 ```text
 mcp/
 ├── README.md
-└── mcp_quickstart/
+├── mcp_quickstart/             # MCP 기본 연결과 greet 도구 호출
+└── taskflow_mcp/               # 할 일 관리 웹 서비스와 MCP 연동
     ├── README.md
-    ├── my_server.py
-    ├── my_client.py
-    ├── pyproject.toml
-    ├── uv.lock
-    └── src/
+    ├── backend/               # FastAPI
+    ├── frontend/              # React + Vite
+    ├── mcp_server/             # get_tasks 도구
+    ├── db/                    # PostgreSQL 스키마와 초기 데이터
+    └── docs/images/taskflow-ui.png
 ```
 
 프로젝트별 README와 구현 코드를 각 폴더에서 함께 관리합니다. 이후 MCP 프로젝트마다 저장소 루트에 별도 폴더를 추가합니다.
+
+## 프로젝트 UI
+
+### TaskFlow MCP
+
+![TaskFlow 할 일 관리 UI](./taskflow_mcp/docs/images/taskflow-ui.png)
+
+할 일 통계, 입력창, 완료 상태를 확인할 수 있는 실제 실행 화면입니다. 현재 MCP 서버의 `get_tasks` 도구로 REST API의 할 일 목록을 조회할 수 있습니다.
+
+[TaskFlow 구현 현황과 실행 방법](./taskflow_mcp/README.md)
 
 ## 새 프로젝트 추가
 
