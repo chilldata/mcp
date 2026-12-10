@@ -14,6 +14,14 @@ API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 
 2026-12-09 로컬에서 실행한 실제 화면입니다. 전체·완료·남은 할 일 통계, 할 일 입력창, 완료 상태와 목록을 확인할 수 있습니다.
 
+## CLI 실행 데모
+
+![TaskFlow MCP CLI: 목록 조회, 잘못된 메뉴와 ID 입력 처리, 정상 종료](docs/images/taskflow-cli.gif)
+
+2026-12-10 실제 CLI를 실행해 기록한 입력과 표준 출력을 터미널 형태의 GIF로 재생한 것입니다. MCP 서버의 진단 로그(stderr)는 생략했습니다.
+
+데모 순서: 서버 연결 → `1`로 할 일 9건 조회 → 잘못된 메뉴 `9` 처리 → 완료 메뉴에서 정수가 아닌 ID `abc` 처리 → `0`으로 정상 종료. 데모에서는 데이터를 추가하거나 변경하지 않았습니다.
+
 ## 현재 구현 단계
 
 | 영역 | 현재 상태 |
@@ -22,7 +30,8 @@ API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 | REST API | `GET /tasks`, `POST /tasks`, `PATCH /tasks/{task_id}/complete` 구현 |
 | 데이터베이스 | PostgreSQL 테이블과 초기 데이터 5건 구성 |
 | MCP 서버 | `get_tasks`, `upload_tasks`, `complete_tasks` 도구 구현 |
-| 다음 실습 | 별도 MCP 클라이언트 구현 및 HTTP 오류·연결 실패 처리 보완 |
+| CLI 클라이언트 | 메뉴로 조회·추가·완료·종료, 잘못된 메뉴·정수가 아닌 ID·ToolError 처리 |
+| 서버 오류 처리 | HTTP 요청에 5초 timeout 적용, 상태 코드 검사 후 요청 오류를 ToolError로 전달 |
 
 MCP 서버는 다음 세 도구로 할 일 REST API를 호출하고 JSON 응답을 반환합니다.
 
@@ -32,7 +41,7 @@ MCP 서버는 다음 세 도구로 할 일 REST API를 호출하고 JSON 응답�
 | `upload_tasks` | `title: str` | `POST /tasks` | 제목을 JSON 본문으로 전달해 할 일 추가 |
 | `complete_tasks` | `task_id: int` | `PATCH /tasks/{task_id}/complete` | 지정한 할 일 완료 처리 |
 
-백엔드 기본 주소는 `http://localhost:8000`입니다. 현재 구현은 HTTP 상태 코드 검사와 요청 시간 제한 없이 응답의 JSON을 그대로 반환합니다.
+백엔드 기본 주소는 `http://localhost:8000`입니다. 세 도구 모두 `timeout=5`와 `raise_for_status()`를 적용하고, requests의 요청 오류를 FastMCP `ToolError`로 전달합니다. 클라이언트는 이 오류를 받아 `Tool failed: ...` 형태로 출력합니다.
 
 
 ---
@@ -53,14 +62,18 @@ taskflow_mcp/
 │   ├── package.json
 │   └── src/                    # React UI와 REST API 호출
 ├── mcp_server/
-│   └── server.py               # 조회·추가·완료 도구
+│   └── server.py               # 조회·추가·완료 도구 및 오류 처리
+├── mcp_client/
+│   └── client.py               # 비동기 대화형 CLI
 ├── src/taskflow_mcp/            # 프로젝트 기본 진입점
 └── docs/
     ├── api_spec.md             # REST API 명세서
-    └── images/taskflow-ui.png  # 실제 UI 캡처
+    └── images/
+        ├── taskflow-ui.png     # 실제 UI 캡처
+        └── taskflow-cli.gif    # 실제 CLI 입출력 데모
 ```
 
-> 현재 MCP 구현은 `mcp_server/server.py`에 있습니다. 별도 `mcp_client/`와 `tests/`는 아직 추가하지 않았습니다.
+> MCP 서버는 `mcp_server/server.py`, 대화형 CLI는 `mcp_client/client.py`에 있습니다.
 
 ---
 
@@ -227,7 +240,29 @@ cd frontend; npm run dev
 
 ---
 
-## 10. MCP 서버 실행과 도구 확인
+## 10. 대화형 CLI 실행
+
+DB와 백엔드를 실행한 뒤, **`taskflow_mcp/` 루트**에서 실행합니다. 클라이언트가 상대 경로 `mcp_server/server.py`를 사용하므로 실행 위치를 맞춰야 합니다.
+
+```powershell
+uv sync --locked
+uv run python .\mcp_client\client.py
+```
+
+클라이언트가 stdio MCP 서버를 하위 프로세스로 시작하고 종료 시 연결을 닫습니다. MCP 서버를 별도로 켤 필요는 없습니다.
+
+| 입력 | 동작 |
+| --- | --- |
+| `1` | 할 일 목록 조회 |
+| `2` | 제목을 입력받아 할 일 추가 |
+| `3` | 정수 ID를 입력받아 할 일 완료 처리 |
+| `0` | 프로그램 종료 |
+| 그 외 메뉴 | 잘못된 메뉴 안내 후 다시 선택 |
+| 정수가 아닌 ID | 정수 입력 안내 후 메뉴로 복귀 |
+
+추가 결과의 `id`를 완료 메뉴에 입력하면 방금 만든 할 일을 완료할 수 있습니다. 출력은 서버 응답을 JSON으로 읽은 Python 목록·딕셔너리 형식입니다.
+
+### MCP Inspector로 도구 확인
 
 DB와 백엔드를 먼저 실행한 뒤, `taskflow_mcp/` 루트에서 실행합니다. Python 3.11 이상, uv, Node.js/npm이 필요합니다.
 
@@ -242,7 +277,7 @@ MCP Inspector에서 서버에 연결한 뒤 **Tools**에서 도구를 선택하�
 2. `upload_tasks`는 `title`에 할 일 제목을 입력해 추가합니다.
 3. `complete_tasks`는 추가 응답의 `id`를 `task_id`로 전달해 완료 처리합니다.
 
-추가·완료 도구는 실제 데이터베이스의 할 일을 변경합니다. `server.py`에는 `mcp.run()` 진입점이 없으므로 위 FastMCP CLI를 사용합니다.
+추가·완료 도구는 실제 데이터베이스의 할 일을 변경합니다. 서버만 실행하려면 `uv run python .\mcp_server\server.py`로 `mcp.run()` 진입점을 사용할 수 있습니다.
 
 호출 흐름: `MCP 클라이언트 → 조회·추가·완료 도구 → FastAPI GET·POST·PATCH → PostgreSQL → JSON 응답 반환`.
 
@@ -267,6 +302,18 @@ MCP Inspector에서 서버에 연결한 뒤 **Tools**에서 도구를 선택하�
 - HTTP 응답을 대체한 검사에서 `complete_tasks`의 PATCH URL·ID 전달 및 응답 반환 확인
 
 추가·완료 검사는 실제 데이터베이스에 쓰지 않고 수행했습니다. 실제 DB에 대한 추가·완료 통합 검증은 별도로 진행할 수 있습니다.
+
+### 대화형 CLI 확인 및 GIF 추가
+
+2026-12-10 작성한 CLI를 실제 MCP 하위 프로세스와 실행 중인 백엔드에 연결해 다음 순서로 확인했습니다.
+
+- `Client connected: True` 및 조회·추가·완료·종료 메뉴 표시
+- 메뉴 `1`로 실제 할 일 9건 조회
+- 메뉴 `9` 입력 시 `잘못된 메뉴입니다.` 표시
+- 완료 메뉴에서 `abc` 입력 시 `정수를 입력해주세요.` 표시 후 메뉴 복귀
+- 메뉴 `0`으로 종료 메시지 출력, 종료 코드 `0` 확인
+
+이 실행의 입력·출력을 약 18초 GIF로 담았습니다. 추가·완료 성공 동작은 이 GIF의 확인 범위에 포함하지 않았습니다.
 
 실제 `.env`, 가상환경, `node_modules`, 빌드 결과물과 Python 캐시는 커밋에서 제외합니다.
 

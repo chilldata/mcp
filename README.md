@@ -8,7 +8,7 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 | --- | --- | --- |
 | [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현하는 첫 번째 프로젝트 | greet 도구 호출 확인 |
 | [fastmcp_making_server](./fastmcp_making_server/README.md) | FastMCP 계산 도구 서버 구현 실습 | multiiply 도구 호출 확인 |
-| [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 | 조회·추가·완료 MCP 도구 구현 |
+| [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 | 대화형 CLI 및 조회·추가·완료 MCP 도구 구현 |
 
 ## 폴더 구조
 
@@ -21,9 +21,10 @@ mcp/
     ├── README.md
     ├── backend/               # FastAPI
     ├── frontend/              # React + Vite
-    ├── mcp_server/             # 조회·추가·완료 도구
+    ├── mcp_server/             # 조회·추가·완료 도구와 오류 처리
+    ├── mcp_client/             # 대화형 CLI
     ├── db/                    # PostgreSQL 스키마와 초기 데이터
-    └── docs/images/taskflow-ui.png
+    └── docs/images/            # UI 캡처와 CLI GIF
 ```
 
 프로젝트별 README와 구현 코드를 각 폴더에서 함께 관리합니다. 이후 MCP 프로젝트마다 저장소 루트에 별도 폴더를 추가합니다.
@@ -35,6 +36,14 @@ mcp/
 ![TaskFlow 할 일 관리 UI](./taskflow_mcp/docs/images/taskflow-ui.png)
 
 할 일 통계, 입력창, 완료 상태를 확인할 수 있는 실제 실행 화면입니다. 현재 MCP 서버에서 `get_tasks`로 목록을 조회하고, `upload_tasks`로 추가하고, `complete_tasks`로 완료 처리할 수 있습니다.
+
+#### 대화형 CLI
+
+![TaskFlow MCP CLI 실행 데모](./taskflow_mcp/docs/images/taskflow-cli.gif)
+
+실제 CLI의 입력·출력을 기록한 GIF입니다. MCP 서버 연결, 목록 조회, 잘못된 메뉴·ID 입력 처리, 정상 종료를 보여 줍니다.
+
+`taskflow_mcp/`에서 `uv run python .\mcp_client\client.py`로 실행합니다.
 
 [TaskFlow 구현 현황과 실행 방법](./taskflow_mcp/README.md)
 
