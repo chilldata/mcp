@@ -10,9 +10,9 @@ API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 
 ## UI 미리보기
 
-![TaskFlow 할 일 관리 UI: 전체 5건, 완료 2건, 남은 일 3건](docs/images/taskflow-ui.png)
+![TaskFlow 할 일 관리 UI: 전체 9건, 완료 6건, 남은 일 3건](docs/images/taskflow-ui.png)
 
-2026-12-09 로컬에서 실행한 실제 화면입니다. 전체·완료·남은 할 일 통계, 할 일 입력창, 완료 상태와 목록을 확인할 수 있습니다.
+2026-12-10 기준 UI 화면입니다. 전체 9건, 완료 6건, 남은 일 3건의 통계와 할 일 입력창, 완료 상태 및 목록을 확인할 수 있습니다.
 
 ## CLI 실행 데모
 
