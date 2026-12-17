@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=4.2.7",
+    "ollama>=0.6.5",
     "requests>=2.34.2",
 ]
 

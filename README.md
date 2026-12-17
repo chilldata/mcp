@@ -9,7 +9,7 @@ AI의 도움 없이 여러 MCP(Model Context Protocol)를 직접 구현해 보�
 | [mcp_quickstart](./mcp_quickstart/README.md) | AI 도움 없이 MCP 기본 연결과 도구 호출을 직접 구현하는 첫 번째 프로젝트 | greet 도구 호출 확인 |
 | [fastmcp_making_server](./fastmcp_making_server/README.md) | FastMCP 계산 도구 서버 구현 실습 | multiiply 도구 호출 확인 |
 | [taskflow_mcp](./taskflow_mcp/README.md) | 할 일 관리 UI·REST API와 MCP 서버 연결 실습 (CLI 버전) | 대화형 CLI 및 조회·추가·완료 MCP 도구 구현 |
-| [taskflow_agent](./taskflow_agent/README.md) | TaskFlow를 자연어 기반 할 일 관리 Agent 서비스로 확장 | 웹 채팅 UI·`POST /agent/chat` 연동 API 구현, Agent 직접 구현 예정 |
+| [taskflow_agent](./taskflow_agent/README.md) | TaskFlow를 자연어 기반 할 일 관리 Agent 서비스로 확장 | Ollama + MCP 도구로 자연어 조회·추가·완료 Agent 구현 |
 
 ## 폴더 구조
 
@@ -31,7 +31,8 @@ mcp/
     ├── backend/               # FastAPI + POST /agent/chat
     ├── frontend/              # 할 일 관리 + AI 채팅 패널
     ├── mcp_server/ · mcp_client/
-    └── agent/                 # (직접 구현 예정) run_agent
+    ├── agent/                 # AI Agent (run_agent)
+    └── docs/images/            # 조회·추가·완료 데모 GIF
 ```
 
 프로젝트별 README와 구현 코드를 각 폴더에서 함께 관리합니다. 이후 MCP 프로젝트마다 저장소 루트에 별도 폴더를 추가합니다.
@@ -56,7 +57,14 @@ mcp/
 
 ### TaskFlow Agent
 
-TaskFlow MCP를 복사해 웹 채팅으로 확장한 버전입니다. 왼쪽에는 기존 할 일 관리 화면, 오른쪽에는 AI 채팅 패널이 있습니다. 채팅 요청은 `POST /agent/chat`을 거쳐 `agent/agent.py`의 `run_agent(message)`로 전달되며, Agent는 직접 구현할 예정입니다. 구현 전에는 미연동 안내(503)가 표시됩니다.
+TaskFlow MCP를 복사해 웹 채팅으로 확장한 버전입니다. 왼쪽에는 기존 할 일 관리 화면, 오른쪽에는 AI 채팅 패널이 있습니다. 채팅 요청은 `POST /agent/chat`을 거쳐 `agent/agent.py`의 `run_agent(message)`로 전달되고, Agent가 Ollama(`qwen3.5:4b`)로 MCP 도구를 골라 실행한 뒤 답변합니다.
+
+응답을 기다리는 구간은 GIF에서 생략했습니다.
+
+| 할 일 목록 조회 | 할 일 추가 | 할 일 완료 |
+| --- | --- | --- |
+| ![할 일 목록 조회](./taskflow_agent/docs/images/taskflow-agent-list.gif) | ![할 일 추가](./taskflow_agent/docs/images/taskflow-agent-add.gif) | ![할 일 완료](./taskflow_agent/docs/images/taskflow-agent-complete.gif) |
+| "할 일 목록 보여줘" → `get_tasks` | "오늘 할 일에 운동하기 추가해줘" → `upload_tasks` | "4번 할 일 완료해줘" → `complete_tasks` |
 
 [TaskFlow Agent 구현 현황과 실행 방법](./taskflow_agent/README.md)
 

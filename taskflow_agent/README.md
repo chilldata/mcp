@@ -2,12 +2,35 @@
 
 [TaskFlow MCP](../taskflow_mcp/README.md)(대화형 CLI 버전)를 **자연어 기반 할 일 관리 Agent 서비스**로 확장하는 프로젝트입니다.
 
-웹 채팅창에 자연어로 요청하면 AI Agent가 MCP 도구(`get_tasks`, `upload_tasks`, `complete_tasks`)를 골라 실행하고, 그 결과로 할 일을 조회·추가·완료하는 것이 최종 목표입니다.
+웹 채팅창에 자연어로 요청하면 AI Agent가 MCP 도구(`get_tasks`, `upload_tasks`, `complete_tasks`)를 골라 실행하고, 그 결과로 할 일을 조회·추가·완료합니다.
+
+## 데모
+
+응답을 기다리는 구간(약 30~80초)은 GIF에서 생략했습니다.
+
+### 할 일 목록 조회
+
+![할 일 목록 조회](docs/images/taskflow-agent-list.gif)
+
+"할 일 목록 보여줘" → Agent가 `get_tasks`를 실행하고 결과를 표로 정리합니다.
+
+### 할 일 추가
+
+![할 일 추가](docs/images/taskflow-agent-add.gif)
+
+"오늘 할 일에 운동하기 추가해줘" → Agent가 `upload_tasks(title="운동하기")`를 실행하고, 왼쪽 목록이 자동으로 갱신됩니다.
+
+### 할 일 완료
+
+![할 일 완료](docs/images/taskflow-agent-complete.gif)
+
+"4번 할 일 완료해줘" → Agent가 `complete_tasks(task_id=4)`를 실행합니다. 완료할 때는 이처럼 **할 일 번호(ID)** 를 함께 말해야 합니다.
 
 - **Frontend**: React 18 + Vite (`http://localhost:5173`) — 왼쪽 할 일 관리, 오른쪽 AI 채팅
 - **Backend**: Python 3.11 + FastAPI (`http://localhost:8000`) — 기존 REST API + Agent 연동 API
 - **Database**: PostgreSQL 16 (Docker Compose, 호스트 포트 `5434`)
 - **MCP**: FastMCP 서버(`mcp_server/`)와 클라이언트(`mcp_client/`)
+- **LLM**: Ollama 로컬 모델 `qwen3.5:4b` (Tool Calling)
 
 API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 
@@ -27,21 +50,20 @@ DB 컨테이너와 데이터 볼륨이 분리되어 있어 두 프로젝트의 �
 | 영역 | 현재 상태 |
 | --- | --- |
 | 웹 UI | 할 일 조회·추가·완료, 통계 및 오류 표시 (CLI 버전과 동일) |
-| AI 채팅 UI | 오른쪽 채팅 패널, 응답 대기·오류 표시, Agent 성공 후 할 일 목록 자동 갱신 |
+| AI 채팅 UI | 오른쪽 채팅 패널, 응답 대기·오류 표시, Agent 응답 마크다운(표·목록) 렌더링, Agent 성공 후 할 일 목록 자동 갱신 |
 | REST API | `GET /tasks`, `POST /tasks`, `PATCH /tasks/{task_id}/complete` (CLI 버전과 동일) |
 | Agent 연동 API | `POST /agent/chat` 구현. `agent/agent.py`의 `run_agent`가 없으면 503 반환 |
-| MCP 서버·클라이언트 | CLI 버전의 코드를 그대로 가져옴 (Agent 구현 시 개발자가 수정 예정) |
-| AI Agent | **미구현** — 개발자가 `agent/agent.py`에 직접 구현 예정 |
+| MCP 서버·클라이언트 | CLI 버전의 코드를 그대로 가져옴 |
+| AI Agent | **구현 완료** — `agent/agent.py`에서 Ollama + FastMCP Client로 도구 선택·실행·응답 생성 |
 
-### 개발자가 직접 구현할 영역
+### 직접 구현한 영역
 
-MCP와 AI Agent 학습을 위해 다음은 직접 구현합니다. 이 저장소에는 해당 코드가 포함되어 있지 않습니다.
+MCP와 AI Agent 학습을 위해 다음은 직접 구현했습니다.
 
-- `agent/agent.py`
-- LLM API 연동과 Tool Calling
-- MCP 도구 정보와 스키마 전달
-- Agent 실행과 응답 생성 로직
-- 기존 MCP 클라이언트 수정
+- `agent/agent.py`의 `run_agent`
+- Ollama LLM 연동과 Tool Calling
+- MCP 도구 정보와 입력 스키마를 Ollama 도구 형식으로 변환해 전달
+- 도구 실행 결과를 대화 이력에 넣어 최종 응답 생성
 
 ---
 
@@ -51,7 +73,7 @@ MCP와 AI Agent 학습을 위해 다음은 직접 구현합니다. 이 저장소
 taskflow_agent/
 ├── docker-compose.yml          # PostgreSQL 컨테이너 (taskflow-agent-db)
 ├── .env.example                # 환경변수 예시
-├── pyproject.toml / uv.lock    # MCP용 Python 의존성 (FastMCP, requests)
+├── pyproject.toml / uv.lock    # MCP·Agent용 Python 의존성 (FastMCP, Ollama, requests)
 ├── db/init/01_schema_and_seed.sql
 ├── backend/
 │   ├── requirements.txt
@@ -67,8 +89,10 @@ taskflow_agent/
 │       └── api.js              # REST API · /agent/chat 호출
 ├── mcp_server/server.py        # get_tasks · upload_tasks · complete_tasks
 ├── mcp_client/client.py        # 대화형 CLI (CLI 버전과 동일)
-├── agent/                      # (개발자 구현 예정) agent.py의 run_agent
-└── docs/api_spec.md            # REST API 명세서
+├── agent/agent.py              # AI Agent (run_agent)
+└── docs/
+    ├── api_spec.md             # REST API 명세서
+    └── images/                 # 조회·추가·완료 데모 GIF
 ```
 
 ---
@@ -80,6 +104,7 @@ taskflow_agent/
 | Docker Desktop | `docker info` | **실행 중**이어야 함 |
 | Python 3.11+ | `python --version` | |
 | Node.js 18+ | `node --version` | npm 포함 |
+| Ollama | `ollama list` | 실행 중이어야 하며 `qwen3.5:4b` 모델 필요 (`ollama pull qwen3.5:4b`) |
 
 아래 명령은 모두 **Windows PowerShell** 기준이며, `taskflow_agent/`에서 시작합니다.
 
@@ -101,7 +126,7 @@ Copy-Item .env.example .env
 | `POSTGRES_PORT` | `5434` | Docker | 호스트에 노출할 포트 (CLI 버전의 5433과 겹치지 않게 함) |
 | `DATABASE_URL` | `postgresql://taskflow:taskflow@localhost:5434/taskflow` | Backend | 백엔드가 접속할 DB 주소 |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Backend | 허용할 프론트엔드 Origin (쉼표 구분) |
-| `AGENT_TIMEOUT_SECONDS` | `60` | Backend | `run_agent` 응답을 기다리는 최대 시간(초). 초과 시 504 |
+| `AGENT_TIMEOUT_SECONDS` | `60` | Backend | `run_agent` 응답을 기다리는 최대 시간(초). 초과 시 504. 로컬 LLM 응답이 30~80초 걸릴 수 있어 `180` 정도를 권장 |
 
 > `POSTGRES_*` 값을 바꾸면 `DATABASE_URL`도 같은 값으로 맞춰야 합니다.
 
@@ -188,7 +213,8 @@ cd frontend; npm run dev
 
 - Agent 응답이 성공하면 `GET /tasks`로 왼쪽 할 일 목록을 자동으로 다시 불러옵니다.
 - 화면 폭이 960px보다 좁으면 채팅 패널이 할 일 화면 아래로 이동합니다.
-- **Agent를 구현하기 전에는** 채팅을 보내면 "AI Agent가 아직 연동되지 않았습니다…"라는 오류 말풍선이 표시됩니다. 정상 동작입니다.
+- Agent 응답은 마크다운으로 렌더링되어 표·굵게·목록이 그대로 보입니다. (`react-markdown` + `remark-gfm`)
+- `agent/agent.py`가 없으면 채팅을 보낼 때 "AI Agent가 아직 연동되지 않았습니다…"라는 오류 말풍선이 표시됩니다.
 
 ---
 
@@ -199,7 +225,7 @@ cd frontend; npm run dev
 | `GET` | `/tasks` | 전체 할 일 조회 | 200 |
 | `POST` | `/tasks` | 새로운 할 일 추가 | 201 |
 | `PATCH` | `/tasks/{task_id}/complete` | 특정 할 일 완료 처리 | 200 |
-| `POST` | `/agent/chat` | 자연어 요청을 AI Agent에 전달 | 200 (미연동 시 503) |
+| `POST` | `/agent/chat` | 자연어 요청을 AI Agent에 전달 | 200 |
 
 ---
 
@@ -250,6 +276,27 @@ ChatPanel ◀── 200 {"answer"} ───────────────
 - `agent/agent.py`는 **백엔드 프로세스(`backend/.venv`) 안에서** 실행됩니다. Agent가 사용하는 라이브러리(예: FastMCP)는 백엔드 가상환경에도 설치되어 있어야 합니다.
 - LLM API Key는 백엔드 쪽 환경변수로만 다루고 프론트엔드에 두지 않습니다.
 
+### 7-3. Agent 동작 방식 (`agent/agent.py`)
+
+`run_agent`는 요청마다 MCP 서버(`mcp_server/server.py`)를 stdio 하위 프로세스로 띄워 연결하고, LLM을 두 번 호출합니다.
+
+```text
+사용자 메시지
+  │
+  ├─ 1) client.list_tools()        MCP 도구 목록·입력 스키마 조회
+  │                                → Ollama 도구 형식({"type": "function", ...})으로 변환
+  ├─ 2) chat(qwen3.5:4b, tools)    LLM이 실행할 도구와 인자를 선택
+  ├─ 3) client.call_tool(...)      선택된 MCP 도구 실행 → REST API 호출
+  ├─ 4) 도구 결과를 role="tool" 메시지로 대화 이력에 추가
+  └─ 5) chat(qwen3.5:4b)           system 프롬프트에 맞춰 최종 답변 생성 → 문자열 반환
+```
+
+최종 답변의 형식은 system 프롬프트로 정합니다.
+
+- 한국어로 간결하게 답하고 이모지는 쓰지 않음
+- 완료 여부는 "완료" / "미완료" 글자로 표시
+- 할 일 목록은 ID · 제목 · 상태 · 생성일 네 열의 마크다운 표, 생성일은 날짜만
+
 ---
 
 ## 8. MCP 서버와 CLI
@@ -281,6 +328,8 @@ uv run python .\mcp_client\client.py
 | 브라우저 콘솔에 CORS 오류 | 프론트엔드 주소가 `.env`의 `CORS_ORIGINS`에 포함되어 있는지 확인 후 백엔드 재시작 |
 | 채팅에 "AI Agent가 아직 연동되지 않았습니다" | `agent/agent.py`와 `run_agent` 함수가 있는지 확인 (7-2 참고) |
 | 채팅에 "Agent 모듈을 불러오지 못했습니다" | `agent/agent.py`의 문법 오류, 백엔드 가상환경에 Agent용 라이브러리가 설치되어 있는지 백엔드 로그로 확인 |
+| 백엔드 로그에 `MCPError: Connection closed` | MCP 서버 하위 프로세스가 시작하자마자 종료된 것. `backend\.venv\Scripts\python mcp_server\server.py`로 직접 실행해 오류 확인 (예: `requests` 미설치 → `pip install -r backend\requirements.txt`) |
+| `agent/agent.py`를 고쳤는데 응답이 그대로 | 백엔드가 이전 모듈을 그대로 쓰고 있음 → 백엔드 재시작 |
 | 채팅에 "Agent 응답 시간이 …초를 초과했습니다" | Agent 처리 시간 확인, 필요하면 `.env`의 `AGENT_TIMEOUT_SECONDS`를 늘리고 백엔드 재시작 |
 | 8000 / 5173 포트 사용 중 | CLI 버전(`taskflow_mcp`)의 백엔드·프론트엔드가 실행 중인지 확인 후 종료 |
 
@@ -288,7 +337,13 @@ uv run python .\mcp_client\client.py
 
 ## 10. 확인 기록
 
-2026-12-17 Agent 연동 구조를 추가한 뒤 다음을 확인했습니다.
+2026-12-17 AI Agent를 구현한 뒤 다음을 확인했습니다.
+
+- 실제 DB·백엔드·Ollama(`qwen3.5:4b`)로 웹 채팅에서 조회·추가·완료 요청 → 각각 `get_tasks`, `upload_tasks`, `complete_tasks`가 실행되고 왼쪽 목록이 자동 갱신됨 (위 데모 GIF)
+- Agent 응답이 이모지 없이 마크다운 표로 렌더링됨
+- `npm run build`로 프론트엔드 빌드 성공
+
+그 이전, Agent 연동 구조를 추가했을 때 다음을 확인했습니다.
 
 - `npm run build`로 프론트엔드 빌드 성공
 - `POST /agent/chat`의 분기를 백엔드에서 직접 검사 (가짜 Agent 모듈을 메모리에만 주입, 저장소에는 파일을 만들지 않음)

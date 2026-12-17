@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { sendAgentMessage } from './api.js'
 
 const MESSAGE_MAX_LENGTH = 1000
@@ -74,7 +76,14 @@ export default function ChatPanel({ onAgentSuccess }) {
         ) : (
           messages.map((msg) => (
             <div key={msg.id} className={`bubble ${msg.role}`} role={msg.role === 'error' ? 'alert' : undefined}>
-              {msg.text}
+              {msg.role === 'agent' ? (
+                // Agent 응답은 마크다운(표·굵게·목록)으로 렌더링한다.
+                <div className="markdown">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                </div>
+              ) : (
+                msg.text
+              )}
             </div>
           ))
         )}
