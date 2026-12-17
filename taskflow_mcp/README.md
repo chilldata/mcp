@@ -8,6 +8,8 @@
 
 API 상세 명세는 [docs/api_spec.md](docs/api_spec.md)를 참고하세요.
 
+> 이 폴더는 **대화형 CLI 버전**입니다. 웹 채팅으로 자연어 요청을 처리하는 확장 버전은 [taskflow_agent](../taskflow_agent/README.md)에서 이어집니다.
+
 ## UI 미리보기
 
 ![TaskFlow 할 일 관리 UI: 전체 9건, 완료 6건, 남은 일 3건](docs/images/taskflow-ui.png)
